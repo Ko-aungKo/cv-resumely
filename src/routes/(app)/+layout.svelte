@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { page } from "$app/state";
 	import { authStore } from "$lib/features/auth/stores/auth.svelte.js";
 	import { errorStore } from "$lib/stores/errors.svelte.js";
 	import Sidebar from "$lib/components/Sidebar.svelte";
 	import Header from "$lib/components/Header.svelte";
 
 	const { children } = $props();
+
+	// Detect if current route is the resume editor
+	const isEditorRoute = $derived(page.route.id === "/(app)/resumes/[id]");
 
 	// Route Protection: Redirect guests trying to access app pages back to login
 	$effect(() => {
@@ -31,23 +35,30 @@
 </script>
 
 {#if authStore.isInitialized && authStore.isAuthenticated}
-	<div class="flex h-screen w-screen overflow-hidden bg-zinc-50 dark:bg-zinc-950">
-		<!-- Global Sidebar Navigation -->
-		<Sidebar />
-
-		<!-- Main Page Frame -->
-		<div class="flex flex-1 flex-col overflow-hidden">
-			<!-- Header -->
-			<Header />
-
-			<!-- Scrollable Page Container -->
-			<main class="flex-1 overflow-y-auto p-6 lg:p-8">
-				<div class="mx-auto max-w-5xl">
-					{@render children()}
-				</div>
-			</main>
+	{#if isEditorRoute}
+		<!-- Fullscreen Editor Space (Canva/Figma Style) -->
+		<div class="h-screen w-screen overflow-hidden bg-zinc-100/50 dark:bg-zinc-950">
+			{@render children()}
 		</div>
-	</div>
+	{:else}
+		<div class="flex h-screen w-screen overflow-hidden bg-zinc-50 dark:bg-zinc-950">
+			<!-- Global Sidebar Navigation -->
+			<Sidebar />
+
+			<!-- Main Page Frame -->
+			<div class="flex flex-1 flex-col overflow-hidden">
+				<!-- Header -->
+				<Header />
+
+				<!-- Scrollable Page Container -->
+				<main class="flex-1 overflow-y-auto p-6 lg:p-8">
+					<div class="mx-auto max-w-5xl">
+						{@render children()}
+					</div>
+				</main>
+			</div>
+		</div>
+	{/if}
 
 	<!-- Floating Toast Alerts Portal -->
 	<div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full sm:w-80 pointer-events-none">

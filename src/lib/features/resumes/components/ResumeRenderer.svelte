@@ -30,6 +30,20 @@
 	// Formatting first and rest of name for creative minimal template
 	let firstWord = $derived(displayName.split(" ")[0] || "Your");
 	let restOfName = $derived(displayName.substring(firstWord.length).trim() || "Name");
+
+	// Filter sections to ensure only the first instance of single-instance sections is kept
+	let filteredSections = $derived.by(() => {
+		const seenTypes: string[] = [];
+		return (sections || []).filter((s) => {
+			if (s && s.type !== "custom") {
+				if (seenTypes.includes(s.type)) {
+					return false;
+				}
+				seenTypes.push(s.type);
+			}
+			return true;
+		});
+	});
 </script>
 
 <svelte:head>
@@ -75,7 +89,7 @@
 			</div>
 
 			<!-- Sections -->
-			{#each sections as s (s.id)}
+			{#each filteredSections as s (s.id)}
 				<div class="space-y-1">
 					<h3 class="text-xs font-bold tracking-wider uppercase border-b border-zinc-200 pb-0.5" style="color: var(--primary-color);">
 						{s.type === 'custom' ? (s.content.title || 'Custom') : s.type}
@@ -84,24 +98,32 @@
 					{#if s.type === "profile"}
 						<p class="text-xs leading-relaxed font-sans text-zinc-700">{s.content.summary || ""}</p>
 					{:else if s.type === "experience"}
-						<div class="text-xs">
-							<div class="flex justify-between font-bold text-zinc-800">
-								<span>{s.content.position || ""} - {s.content.company || ""}</span>
-								<span>{s.content.start_date || ""} - {s.content.is_current ? 'Present' : (s.content.end_date || "")}</span>
-							</div>
-							{#if s.content.location}
-								<p class="text-[10px] text-zinc-400 font-sans italic">{s.content.location}</p>
-							{/if}
-							<p class="mt-1 leading-relaxed font-sans text-zinc-600">{s.content.description || ""}</p>
+						<div class="space-y-2">
+							{#each s.content.items || [] as item, i (i)}
+								<div class="text-xs">
+									<div class="flex justify-between font-bold text-zinc-800">
+										<span>{item.position || ""} - {item.company || ""}</span>
+										<span>{item.start_date || ""} - {item.is_current ? 'Present' : (item.end_date || "")}</span>
+									</div>
+									{#if item.location}
+										<p class="text-[10px] text-zinc-400 font-sans italic">{item.location}</p>
+									{/if}
+									<p class="mt-1 leading-relaxed font-sans text-zinc-600">{item.description || ""}</p>
+								</div>
+							{/each}
 						</div>
 					{:else if s.type === "education"}
-						<div class="text-xs">
-							<div class="flex justify-between font-bold text-zinc-800">
-								<span>{s.content.degree || ""} in {s.content.field_of_study || ""}</span>
-								<span>{s.content.start_date || ""} - {s.content.end_date || ""}</span>
-							</div>
-							<p class="text-[10px] text-zinc-500 font-sans">{s.content.school || ""} {s.content.location ? `| ${s.content.location}` : ""}</p>
-							<p class="mt-1 font-sans text-zinc-600">{s.content.description || ""}</p>
+						<div class="space-y-2">
+							{#each s.content.items || [] as item, i (i)}
+								<div class="text-xs">
+									<div class="flex justify-between font-bold text-zinc-800">
+										<span>{item.degree || ""} in {item.field_of_study || ""}</span>
+										<span>{item.start_date || ""} - {item.end_date || ""}</span>
+									</div>
+									<p class="text-[10px] text-zinc-500 font-sans">{item.school || ""} {item.location ? `| ${item.location}` : ""}</p>
+									<p class="mt-1 font-sans text-zinc-600">{item.description || ""}</p>
+								</div>
+							{/each}
 						</div>
 					{:else if s.type === "skills"}
 						<div class="flex flex-wrap gap-1.5 pt-0.5 font-sans">
@@ -110,25 +132,37 @@
 							{/each}
 						</div>
 					{:else if s.type === "projects"}
-						<div class="text-xs">
-							<div class="flex justify-between font-bold text-zinc-800">
-								<span>{s.content.name || ""} {s.content.role ? `(${s.content.role})` : ""}</span>
-								<span>{s.content.start_date || ""} - {s.content.end_date || ""}</span>
-							</div>
-							{#if s.content.url}
-								<a href={s.content.url} target="_blank" class="text-[10px] text-violet-600 font-sans hover:underline block mt-0.5">{s.content.url}</a>
-							{/if}
-							<p class="mt-1 font-sans text-zinc-600">{s.content.description || ""}</p>
+						<div class="space-y-2">
+							{#each s.content.items || [] as item, i (i)}
+								<div class="text-xs">
+									<div class="flex justify-between font-bold text-zinc-800">
+										<span>{item.name || ""} {item.role ? `(${item.role})` : ""}</span>
+										<span>{item.start_date || ""} - {item.end_date || ""}</span>
+									</div>
+									{#if item.url}
+										<a href={item.url} target="_blank" class="text-[10px] text-violet-600 font-sans hover:underline block mt-0.5">{item.url}</a>
+									{/if}
+									<p class="mt-1 font-sans text-zinc-600">{item.description || ""}</p>
+								</div>
+							{/each}
 						</div>
 					{:else if s.type === "certifications"}
-						<div class="text-xs font-sans">
-							<span class="font-bold text-zinc-800">{s.content.name || ""}</span>
-							<span class="text-zinc-500"> — {s.content.issuer || ""} ({s.content.date || ""})</span>
+						<div class="space-y-1">
+							{#each s.content.items || [] as item, i (i)}
+								<div class="text-xs font-sans">
+									<span class="font-bold text-zinc-800">{item.name || ""}</span>
+									<span class="text-zinc-500"> — {item.issuer || ""} ({item.date || ""})</span>
+								</div>
+							{/each}
 						</div>
 					{:else if s.type === "languages"}
-						<div class="text-xs font-sans">
-							<span class="font-bold text-zinc-800">{s.content.language || ""}</span>
-							<span class="text-zinc-500"> ({s.content.proficiency || ""})</span>
+						<div class="space-y-1 text-xs font-sans">
+							{#each s.content.languages || [] as langEntry, i (i)}
+								<div>
+									<span class="font-bold text-zinc-800">{langEntry.language || ""}</span>
+									<span class="text-zinc-500"> ({langEntry.proficiency || ""})</span>
+								</div>
+							{/each}
 						</div>
 					{:else if s.type === "custom"}
 						<p class="text-xs font-sans leading-relaxed text-zinc-600">{s.content.description || ""}</p>
@@ -149,7 +183,7 @@
 			<div class="grid grid-cols-3 gap-6 flex-1 items-start">
 				<!-- Sidebar (Skills, Langs, etc) -->
 				<div class="col-span-1 space-y-4">
-					{#each sections.filter(s => ['skills', 'languages', 'certifications'].includes(s.type)) as s (s.id)}
+					{#each filteredSections.filter(s => ['skills', 'languages', 'certifications'].includes(s.type)) as s (s.id)}
 						<div class="space-y-1.5">
 							<h3 class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400" style="color: var(--primary-color);">
 								{s.type}
@@ -161,15 +195,21 @@
 									{/each}
 								</div>
 							{:else if s.type === "certifications"}
-								<div class="space-y-1 text-xs">
-									<div class="font-bold text-zinc-800">{s.content.name || ""}</div>
-									<div class="text-zinc-500 text-[10px]">{s.content.issuer || ""}</div>
+								<div class="space-y-2">
+									{#each s.content.items || [] as item, i (i)}
+										<div class="space-y-0.5 text-xs">
+											<div class="font-bold text-zinc-800">{item.name || ""}</div>
+											<div class="text-zinc-500 text-[10px]">{item.issuer || ""}</div>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "languages"}
-								<div class="text-xs flex justify-between">
-									<span class="font-bold text-zinc-800">{s.content.language || ""}</span>
-									<span class="text-zinc-500">{s.content.proficiency || ""}</span>
-								</div>
+								{#each s.content.languages || [] as langEntry, i (i)}
+									<div class="text-xs flex justify-between">
+										<span class="font-bold text-zinc-800">{langEntry.language || ""}</span>
+										<span class="text-zinc-500">{langEntry.proficiency || ""}</span>
+									</div>
+								{/each}
 							{/if}
 						</div>
 					{/each}
@@ -177,7 +217,7 @@
 
 				<!-- Main details panel -->
 				<div class="col-span-2 space-y-4 border-l border-zinc-100 pl-4">
-					{#each sections.filter(s => !['skills', 'languages', 'certifications'].includes(s.type)) as s (s.id)}
+					{#each filteredSections.filter(s => !['skills', 'languages', 'certifications'].includes(s.type)) as s (s.id)}
 						<div class="space-y-1.5">
 							<h3 class="text-xs font-bold text-zinc-900 border-b border-zinc-200 pb-0.5 uppercase tracking-wide">
 								{s.type === 'custom' ? (s.content.title || 'Custom') : s.type}
@@ -185,33 +225,45 @@
 							{#if s.type === "profile"}
 								<p class="text-xs leading-relaxed text-zinc-600">{s.content.summary || ""}</p>
 							{:else if s.type === "experience"}
-								<div class="text-xs">
-									<div class="flex justify-between font-bold text-zinc-900">
-										<span>{s.content.position || ""}</span>
-										<span class="text-[10px] text-zinc-500 font-normal">{s.content.start_date || ""} - {s.content.is_current ? 'Present' : (s.content.end_date || "")}</span>
-									</div>
-									<div class="text-[10px] font-semibold" style="color: var(--primary-color);">{s.content.company || ""} {s.content.location ? `| ${s.content.location}` : ""}</div>
-									<p class="mt-1 text-zinc-600 leading-relaxed text-xs">{s.content.description || ""}</p>
+								<div class="space-y-3">
+									{#each s.content.items || [] as item, i (i)}
+										<div class="text-xs">
+											<div class="flex justify-between font-bold text-zinc-900">
+												<span>{item.position || ""}</span>
+												<span class="text-[10px] text-zinc-500 font-normal">{item.start_date || ""} - {item.is_current ? 'Present' : (item.end_date || "")}</span>
+											</div>
+											<div class="text-[10px] font-semibold" style="color: var(--primary-color);">{item.company || ""} {item.location ? `| ${item.location}` : ""}</div>
+											<p class="mt-1 text-zinc-600 leading-relaxed text-xs">{item.description || ""}</p>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "education"}
-								<div class="text-xs">
-									<div class="flex justify-between font-bold text-zinc-900">
-										<span>{s.content.degree || ""}</span>
-										<span class="text-[10px] text-zinc-500 font-normal">{s.content.start_date || ""} - {s.content.end_date || ""}</span>
-									</div>
-									<div class="text-[10px] text-zinc-700">{s.content.school || ""} | {s.content.field_of_study || ""}</div>
-									<p class="mt-1 text-xs text-zinc-500">{s.content.description || ""}</p>
+								<div class="space-y-3">
+									{#each s.content.items || [] as item, i (i)}
+										<div class="text-xs">
+											<div class="flex justify-between font-bold text-zinc-900">
+												<span>{item.degree || ""}</span>
+												<span class="text-[10px] text-zinc-500 font-normal">{item.start_date || ""} - {item.end_date || ""}</span>
+											</div>
+											<div class="text-[10px] text-zinc-700">{item.school || ""} | {item.field_of_study || ""}</div>
+											<p class="mt-1 text-xs text-zinc-500">{item.description || ""}</p>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "projects"}
-								<div class="text-xs">
-									<div class="flex justify-between font-bold text-zinc-900">
-										<span>{s.content.name || ""}</span>
-										<span class="text-[10px] text-zinc-500 font-normal">{s.content.start_date || ""} - {s.content.end_date || ""}</span>
-									</div>
-									{#if s.content.url}
-										<a href={s.content.url} target="_blank" class="text-[10px] text-violet-600 hover:underline">{s.content.url}</a>
-									{/if}
-									<p class="mt-1 text-xs text-zinc-600">{s.content.description || ""}</p>
+								<div class="space-y-3">
+									{#each s.content.items || [] as item, i (i)}
+										<div class="text-xs">
+											<div class="flex justify-between font-bold text-zinc-900">
+												<span>{item.name || ""}</span>
+												<span class="text-[10px] text-zinc-500 font-normal">{item.start_date || ""} - {item.end_date || ""}</span>
+											</div>
+											{#if item.url}
+												<a href={item.url} target="_blank" class="text-[10px] text-violet-600 hover:underline">{item.url}</a>
+											{/if}
+											<p class="mt-1 text-xs text-zinc-600">{item.description || ""}</p>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "custom"}
 								<p class="text-xs text-zinc-600 leading-relaxed">{s.content.description || ""}</p>
@@ -232,7 +284,7 @@
 
 			<!-- Sections list -->
 			<div class="space-y-4">
-				{#each sections as s (s.id)}
+				{#each filteredSections as s (s.id)}
 					<div class="grid grid-cols-4 gap-2">
 						<div class="col-span-1">
 							<h3 class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--primary-color);">
@@ -243,22 +295,30 @@
 							{#if s.type === "profile"}
 								<p class="text-xs leading-relaxed text-zinc-600 italic">"{s.content.summary || ""}"</p>
 							{:else if s.type === "experience"}
-								<div class="text-xs">
-									<div class="font-bold text-zinc-900">{s.content.position || ""}</div>
-									<div class="flex justify-between text-[10px] text-zinc-500 font-medium mt-0.5">
-										<span>{s.content.company || ""} {s.content.location ? `— ${s.content.location}` : ""}</span>
-										<span>{s.content.start_date || ""} - {s.content.is_current ? 'Present' : (s.content.end_date || "")}</span>
-									</div>
-									<p class="mt-1 text-zinc-600 leading-relaxed text-xs">{s.content.description || ""}</p>
+								<div class="space-y-3">
+									{#each s.content.items || [] as item, i (i)}
+										<div class="text-xs">
+											<div class="font-bold text-zinc-900">{item.position || ""}</div>
+											<div class="flex justify-between text-[10px] text-zinc-500 font-medium mt-0.5">
+												<span>{item.company || ""} {item.location ? `— ${item.location}` : ""}</span>
+												<span>{item.start_date || ""} - {item.is_current ? 'Present' : (item.end_date || "")}</span>
+											</div>
+											<p class="mt-1 text-zinc-600 leading-relaxed text-xs">{item.description || ""}</p>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "education"}
-								<div class="text-xs">
-									<div class="font-bold text-zinc-900">{s.content.school || ""}</div>
-									<div class="flex justify-between text-[10px] text-zinc-500 font-medium mt-0.5">
-										<span>{s.content.degree || ""} in {s.content.field_of_study || ""}</span>
-										<span>{s.content.start_date || ""} - {s.content.end_date || ""}</span>
-									</div>
-									<p class="mt-1 text-xs text-zinc-600">{s.content.description || ""}</p>
+								<div class="space-y-3">
+									{#each s.content.items || [] as item, i (i)}
+										<div class="text-xs">
+											<div class="font-bold text-zinc-900">{item.school || ""}</div>
+											<div class="flex justify-between text-[10px] text-zinc-500 font-medium mt-0.5">
+												<span>{item.degree || ""} in {item.field_of_study || ""}</span>
+												<span>{item.start_date || ""} - {item.end_date || ""}</span>
+											</div>
+											<p class="mt-1 text-xs text-zinc-600">{item.description || ""}</p>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "skills"}
 								<div class="flex flex-wrap gap-1.5 pt-0.5">
@@ -267,26 +327,38 @@
 									{/each}
 								</div>
 							{:else if s.type === "projects"}
-								<div class="text-xs">
-									<div class="font-bold text-zinc-900">{s.content.name || ""}</div>
-									<div class="flex justify-between text-[10px] text-zinc-500 mt-0.5">
-										<span>{s.content.role || ""}</span>
-										<span>{s.content.start_date || ""} - {s.content.end_date || ""}</span>
-									</div>
-									{#if s.content.url}
-										<a href={s.content.url} target="_blank" class="text-[10px] text-violet-600 hover:underline mt-0.5 block">{s.content.url}</a>
-									{/if}
-									<p class="mt-1 text-xs text-zinc-600">{s.content.description || ""}</p>
+								<div class="space-y-3">
+									{#each s.content.items || [] as item, i (i)}
+										<div class="text-xs">
+											<div class="font-bold text-zinc-900">{item.name || ""}</div>
+											<div class="flex justify-between text-[10px] text-zinc-500 mt-0.5">
+												<span>{item.role || ""}</span>
+												<span>{item.start_date || ""} - {item.end_date || ""}</span>
+											</div>
+											{#if item.url}
+												<a href={item.url} target="_blank" class="text-[10px] text-violet-600 hover:underline mt-0.5 block">{item.url}</a>
+											{/if}
+											<p class="mt-1 text-xs text-zinc-600">{item.description || ""}</p>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "certifications"}
-								<div class="text-xs">
-									<span class="font-bold text-zinc-950">{s.content.name || ""}</span>
-									<span class="text-zinc-500"> — {s.content.issuer || ""} ({s.content.date || ""})</span>
+								<div class="space-y-1">
+									{#each s.content.items || [] as item, i (i)}
+										<div class="text-xs">
+											<span class="font-bold text-zinc-955">{item.name || ""}</span>
+											<span class="text-zinc-500"> — {item.issuer || ""} ({item.date || ""})</span>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "languages"}
-								<div class="text-xs flex gap-2">
-									<span class="font-bold text-zinc-950">{s.content.language || ""}</span>
-									<span class="text-zinc-500">({s.content.proficiency || ""})</span>
+								<div class="space-y-1">
+									{#each s.content.languages || [] as langEntry, i (i)}
+										<div class="text-xs flex gap-2">
+											<span class="font-bold text-zinc-955">{langEntry.language || ""}</span>
+											<span class="text-zinc-500">({langEntry.proficiency || ""})</span>
+										</div>
+									{/each}
 								</div>
 							{:else if s.type === "custom"}
 								<p class="text-xs text-zinc-600 leading-relaxed">{s.content.description || ""}</p>
